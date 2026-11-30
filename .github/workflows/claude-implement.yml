@@ -1,0 +1,160 @@
+name: Claude Implement
+
+# The implementer agent. Reads a labelled issue, writes code on a branch, opens a PR.
+# Prompt lives in .github/prompts/implementer.md so it can be edited without touching
+# any workflow logic.
+
+on:
+  issues:
+    # 'labeled' only. Firing on 'opened' would start an agent for every issue,
+    # including ones written as notes to self.
+    types: [labeled]
+  issue_comment:
+    # Covers comments on both issues and pull requests — GitHub models PR comments
+    # as issue comments, so one trigger handles the "@claude" mention in either.
+    types: [created]
+
+permissions:
+  contents: write # push the agent's branch
+  pull-requests: write # open the PR
+  issues: write # post a clarifying comment when the issue is not ready
+
+concurrency:
+  # One agent per issue at a time. NOT cancel-in-progress: killing a run halfway
+  # leaves a half-written branch behind with no PR explaining it.
+  group: claude-implement-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Preflight (authorisation + secret)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    # Gate 1: cheap checks that only need the `github` context, which IS available
+    # in a job-level `if:`. Unauthorised or irrelevant events produce a skipped job
+    # rather than a red failure.
+    #
+    # The owner check is the security boundary: anyone can comment "@claude" on a
+    # public repo, and without this they could make the agent run with write access.
+    # `label_trigger`/`trigger_phrase` are also set on the action below, but those
+    # are convenience filters, not authorisation.
+    if: >-
+      github.actor == github.repository_owner
+      && (
+        (github.event_name == 'issues' && github.event.label.name == 'agent')
+        || (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude'))
+      )
+
+    outputs:
+      has_token: ${{ steps.token.outputs.has_token }}
+
+    steps:
+      # Gate 2: the `secrets` context is NOT available in a job-level or step-level
+      # `if:`, so the secret cannot be tested there. Mapping it into `env` and
+      # testing it in the shell is the supported way, and it lets a freshly created
+      # repo skip cleanly with an explanation instead of failing red.
+      - name: Check CLAUDE_CODE_OAUTH_TOKEN is configured
+        id: token
+        env:
+          CLAUDE_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -z "$CLAUDE_TOKEN" ]; then
+            echo "has_token=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Claude implementer skipped::CLAUDE_CODE_OAUTH_TOKEN is not set for this repository, so the agent did not run. See SETUP.md to finish setup. This is expected on a repo created from the template."
+          else
+            echo "has_token=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  implement:
+    name: Implement issue
+    needs: preflight
+    if: needs.preflight.outputs.has_token == 'true'
+    runs-on: ubuntu-latest
+
+    # A stuck agent cannot burn more than this. Generous enough for install + the
+    # full check suite on a small change, short enough to not drain the monthly
+    # Actions allowance if something loops.
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          # Full history: the agent branches from and diffs against main.
+          fetch-depth: 0
+
+      - name: Re-assert owner-only guard
+        env:
+          ACTOR: ${{ github.actor }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          # Defence in depth. The preflight `if:` already filtered this event, but
+          # that expression is long and easy to break while editing; this makes a
+          # mistake in it fail loudly instead of silently granting agent access.
+          if [ "$ACTOR" != "$OWNER" ]; then
+            echo "::error title=Unauthorised::Actor '$ACTOR' is not the repository owner '$OWNER'."
+            exit 1
+          fi
+
+      - name: Render implementer prompt
+        id: render
+        env:
+          REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          # .github/prompts/implementer.md refers to the repo and issue using GitHub
+          # Actions expression syntax. Actions only expands those inside workflow
+          # files, never inside a file read from disk, so the agent would otherwise
+          # receive the placeholder text verbatim. We substitute them here.
+          #
+          # The regex literals below are backslash-escaped for Python, which has the
+          # useful side effect that this script contains no un-escaped expression
+          # delimiter for Actions to expand before bash ever sees it.
+          python3 - > "$RUNNER_TEMP/implementer-prompt.md" <<'PY'
+          import os
+          import re
+
+          text = open(".github/prompts/implementer.md", encoding="utf-8").read()
+
+          substitutions = {
+              r"github\.repository": os.environ["REPOSITORY"],
+              r"github\.event\.issue\.number": os.environ["ISSUE_NUMBER"],
+          }
+          for expression, value in substitutions.items():
+              text = re.sub(r"\$\{\{\s*" + expression + r"\s*\}\}", value, text)
+
+          print(text, end="")
+          PY
+
+          # Multi-line step output. The delimiter is randomised so that no line of
+          # the prompt can accidentally terminate the heredoc early.
+          delimiter="PROMPT_EOF_$(openssl rand -hex 16)"
+          {
+            echo "text<<$delimiter"
+            cat "$RUNNER_TEMP/implementer-prompt.md"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Run Claude implementer agent
+        # Pinned to the floating v1 tag so patch fixes arrive automatically. Pin to a
+        # full commit SHA instead if you want byte-exact reproducibility.
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: ${{ steps.render.outputs.text }}
+
+          # Tool restriction. Several specifiers contain spaces, so this goes through
+          # a JSON settings file rather than `claude_args --allowedTools`, whose
+          # splitting behaviour for quoted strings is undocumented.
+          settings: .github/claude/implementer-settings.json
+
+          # Convenience filters, matching the gates in the preflight job above.
+          label_trigger: agent
+          trigger_phrase: '@claude'
+
+          # Defaults, restated because they are load-bearing for security here:
+          # never run for a fork PR, and never obey commands from users without
+          # write access. Do not relax these on a public repository.
+          allow_fork_prs: 'false'
+          restrict_untrusted_prs: 'true'
