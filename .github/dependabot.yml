@@ -17,6 +17,14 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    ignore:
+      # typescript-eslint@8 declares a hard peer of "typescript >=4.8.4 <6.1.0", so
+      # TypeScript 7 cannot install alongside it — see the comment on the
+      # "typescript" line in package.json. Without this, Dependabot proposes the
+      # 6 -> 7 bump every week and it fails at `npm ci`, before lint even runs.
+      # Minor/patch bumps within 6.x still arrive normally.
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     # Workflows live in .github/workflows, but for this ecosystem Dependabot expects
