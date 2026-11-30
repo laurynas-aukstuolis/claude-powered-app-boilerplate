@@ -2,22 +2,20 @@
 # how code reaches main. Everything else is deliberately not listed — the point of this
 # file is to protect the control plane, not to gate every change.
 #
-# ---------------------------------------------------------------------------------
-# ACTIVATION (one step, do this per project — see SETUP.md)
+# These rules are LIVE. Repos created from this template inherit them as-is, which is
+# intentional: every project from this template belongs to the same owner, so it works
+# out of the box with no edit. If you ever hand a project to someone else, change the
+# username here first.
 #
-#   1. Replace @your-github-username below with your actual GitHub username.
-#   2. Uncomment the three rules.
+# Two things to know:
 #
-# The rules ship commented out on purpose. GitHub validates CODEOWNERS and shows a
-# persistent "Unknown owner ... make sure @name exists and has write access" banner on
-# every pull request for each rule naming a user it cannot resolve — and the template's
-# placeholder can never resolve. Commented-out rules keep the intent visible without
-# that banner. An uncommented rule with a bad username is NOT silently ignored.
-#
-# CODEOWNERS only has an effect once branch protection has "Require review from Code
-# Owners" enabled (SETUP.md step 4).
-# ---------------------------------------------------------------------------------
+#   1. The username must exist AND have write access to the repo, or GitHub shows an
+#      "Unknown owner" banner on every pull request. It is not silently ignored.
+#   2. These rules do nothing until branch protection enables "Require review from
+#      Code Owners". Before switching that on, read SETUP.md step 4 — GitHub does not
+#      let you approve your own PR, so as sole code owner you can gate the agent's
+#      PRs but would block your own unless admin bypass stays available.
 
-# /.github/** @your-github-username
-# /CLAUDE.md @your-github-username
-# /.claude/** @your-github-username
+/.github/** @laurynas-aukstuolis
+/CLAUDE.md @laurynas-aukstuolis
+/.claude/** @laurynas-aukstuolis

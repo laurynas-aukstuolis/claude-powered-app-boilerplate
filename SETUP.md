@@ -57,26 +57,43 @@ rename it, change `label_trigger` and the `if:` expression in that workflow too.
 - Require branches to be up to date before merging
 - Do **not** require the Claude workflows as checks. They skip when the secret is
   absent, and a required check that skips blocks every merge.
+- Leave **"Do not allow bypassing the above settings" unticked** — see the warning below
 - Optionally: require review from Code Owners (see step 5)
 
-This is what stops the implementer agent pushing straight to `main`, independently of
-what its prompt says.
+Required status checks are what actually stop the implementer agent merging unreviewed
+code, independently of what its prompt says.
 
-## 5. Update CODEOWNERS
+### Warning: "Require review from Code Owners" can lock you out of your own PRs
 
-`.github/CODEOWNERS` ships with its three rules **commented out** and the placeholder
-`@your-github-username`. To activate:
+GitHub does not let anyone approve their own pull request. On a solo project where you
+are the only code owner, that cuts both ways:
 
-1. Replace `@your-github-username` with your actual GitHub username.
-2. Uncomment the three rules.
+| PR author                         | Can the owner review be satisfied? |
+| --------------------------------- | ---------------------------------- |
+| Implementer agent (`claude[bot]`) | Yes — you review it                |
+| `dependabot[bot]`                 | Yes                                |
+| **You**                           | **No**                             |
 
-They ship commented out because GitHub validates this file and shows a persistent
-`Unknown owner ... make sure @name exists and has write access` banner on every pull
-request for each rule naming a user it cannot resolve — and a placeholder never
-resolves. A bad username is **not** silently ignored.
+So if you enable Code Owners review, keep admin bypass available (leave "Do not allow
+bypassing the above settings" unticked). Agent and Dependabot PRs still surface the
+review requirement; your own PRs stay mergeable.
 
-Code Owners only has an effect if you enabled "Require review from Code Owners" in
-step 4.
+If that feels fiddly, skip Code Owners review entirely. Required status checks plus
+"require a pull request" already cover the thing you actually care about.
+
+## 5. Check CODEOWNERS
+
+`.github/CODEOWNERS` ships with **live rules naming the template owner**, so a new repo
+under the same account needs no edit. Change the username only if this project belongs
+to someone else, or if you add collaborators who should own those paths.
+
+Two failure modes to know about:
+
+- The username must exist **and have write access to this repo**, or GitHub shows an
+  `Unknown owner ... make sure @name exists and has write access` banner on every pull
+  request. A bad username is **not** silently ignored.
+- The rules do nothing at all until "Require review from Code Owners" is enabled in
+  step 4 — and before enabling it, read the warning there.
 
 ## 6. Fill in Part 2 of `CLAUDE.md`
 
