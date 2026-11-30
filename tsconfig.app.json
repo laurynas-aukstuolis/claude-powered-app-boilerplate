@@ -1,0 +1,40 @@
+{
+  // Browser-side application code and its colocated unit tests.
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    "target": "es2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "esnext",
+
+    // `vitest/globals` lets tests use describe/it/expect without importing them.
+    // `@testing-library/jest-dom/vitest` registers the extra DOM matchers
+    // (toBeInTheDocument, etc.) that src/test/setup.ts installs at runtime.
+    "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom/vitest"],
+    "allowArbitraryExtensions": true,
+
+    // Don't type-check .d.ts files shipped by dependencies. Keeps `tsc -b` fast and
+    // stops a third party's type bug from failing our build.
+    "skipLibCheck": true,
+
+    /* Bundler mode: Vite resolves and transpiles, tsc only ever type-checks. */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+
+    /* Strictness. `strict` is the umbrella flag; the rest are not covered by it. */
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+
+    // Rejects TS-only runtime syntax (enums, parameter properties) that a
+    // type-stripping transpiler like esbuild or Node cannot erase.
+    "erasableSyntaxOnly": true
+  },
+  "include": ["src"]
+}

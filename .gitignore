@@ -1,26 +1,37 @@
 # Dependencies
-node_modules/
+node_modules
 
 # Build output
-dist/
-build/
-.next/
-out/
+dist
+dist-ssr
+*.local
 
-# Environment
+# Test output
+coverage
+playwright-report
+test-results
+blob-report
+/playwright/.cache
+
+# Environment — never commit these. .claude/settings.json also denies reading them.
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # Logs
+logs
 *.log
 npm-debug.log*
 yarn-debug.log*
+yarn-error.log*
 pnpm-debug.log*
 
-# Editors
-.vscode/
-.idea/
-
-# macOS
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea
 .DS_Store
+*.sw?
+
+# Claude Code local overrides (personal, not shared with the team or agents)
+.claude/settings.local.json

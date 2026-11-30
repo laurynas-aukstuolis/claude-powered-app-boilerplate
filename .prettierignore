@@ -1,0 +1,15 @@
+# Generated output — formatting these would be noise and would slow `lint` down.
+dist
+coverage
+playwright-report
+test-results
+blob-report
+node_modules
+
+# Lockfile is machine-generated.
+package-lock.json
+
+# GitHub issue forms and agent prompts are kept hand-formatted for readability;
+# Prettier reflows YAML block scalars and Markdown in ways that hurt both.
+.github/prompts
+.github/ISSUE_TEMPLATE
