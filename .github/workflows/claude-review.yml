@@ -126,5 +126,10 @@ jobs:
           # One comment per PR, updated in place, instead of a new comment each run.
           use_sticky_comment: 'true'
 
+          # The implementer opens its PRs as claude[bot], and the action rejects
+          # bot-initiated runs unless the bot is listed. Name it explicitly: '*'
+          # would let any bot start a run on this repository.
+          allowed_bots: 'claude'
+
           allow_fork_prs: 'false'
           restrict_untrusted_prs: 'true'
