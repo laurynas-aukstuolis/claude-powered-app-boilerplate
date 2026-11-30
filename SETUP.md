@@ -64,11 +64,18 @@ what its prompt says.
 
 ## 5. Update CODEOWNERS
 
-`.github/CODEOWNERS` ships with the placeholder `@your-github-username`. Replace it
-with your actual GitHub username in all three lines. CODEOWNERS silently does nothing
-if the username does not exist, so this is easy to forget and hard to notice.
+`.github/CODEOWNERS` ships with its three rules **commented out** and the placeholder
+`@your-github-username`. To activate:
 
-Code Owners is only enforced if you enabled "Require review from Code Owners" in
+1. Replace `@your-github-username` with your actual GitHub username.
+2. Uncomment the three rules.
+
+They ship commented out because GitHub validates this file and shows a persistent
+`Unknown owner ... make sure @name exists and has write access` banner on every pull
+request for each rule naming a user it cannot resolve — and a placeholder never
+resolves. A bad username is **not** silently ignored.
+
+Code Owners only has an effect if you enabled "Require review from Code Owners" in
 step 4.
 
 ## 6. Fill in Part 2 of `CLAUDE.md`
