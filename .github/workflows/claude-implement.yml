@@ -18,6 +18,11 @@ permissions:
   contents: write # push the agent's branch
   pull-requests: write # open the PR
   issues: write # post a clarifying comment when the issue is not ready
+  # Lets the job request a short-lived OIDC credential, which the action exchanges
+  # for a token from the installed Claude GitHub App (see SETUP.md step 2). Without
+  # this, the agent falls back to the plain GITHUB_TOKEN — and GitHub's anti-loop
+  # rule means a PR opened with that token never triggers ci.yml or the reviewer.
+  id-token: write
 
 concurrency:
   # One agent per issue at a time. NOT cancel-in-progress: killing a run halfway

@@ -31,8 +31,12 @@ App installations are per-repository and are not inherited from the template. Go
 **github.com/settings/installations → Claude → Configure**, and add this repository to
 the list of repositories it can access.
 
-Symptom if you skip this: the workflow runs but the agent cannot read the issue or
-open a PR.
+Symptom if you skip this: the agent still runs and still opens its PR — that part
+uses the workflow's own token, not the app. What breaks is everything _after_ that
+PR exists. GitHub refuses to let a workflow run triggered by its own default token
+start other workflows (an anti-loop rule), so `ci.yml` and the reviewer agent never
+fire on the agent's PR, and it sits there with no checks at all. This is unverified
+against this exact repo — confirm it with the smoke test in step 8.
 
 ## 3. Create the `agent` label
 
@@ -118,7 +122,9 @@ nvm use && npm ci && npm run lint && npm run typecheck && npm test && npm run bu
 ```
 
 Then open a throwaway issue with the **Agent task** form, add the `agent` label, and
-confirm that a PR appears and the reviewer comments on it.
+confirm three things, in order: a PR appears, `ci.yml` runs automatically on it with
+no manual nudge, and the reviewer agent comments on it. The middle one is the part
+that depends on step 2 actually having taken effect — see the note there.
 
 ---
 
