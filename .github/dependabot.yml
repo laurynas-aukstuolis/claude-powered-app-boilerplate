@@ -1,0 +1,34 @@
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Without grouping this produces one PR per package per week, which on a React
+    # project is a lot of noise for a solo maintainer. Minor and patch bumps are
+    # batched into a single PR that CI either passes or fails as a unit.
+    groups:
+      npm-minor-and-patch:
+        update-types: ['minor', 'patch']
+    # Majors still arrive as individual PRs — they need reading, not batching.
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: github-actions
+    # Workflows live in .github/workflows, but for this ecosystem Dependabot expects
+    # the repository root, not that path. "/" is correct here and is not a mistake.
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions-minor-and-patch:
+        update-types: ['minor', 'patch']
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: ci
+      include: scope

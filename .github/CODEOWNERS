@@ -1,0 +1,14 @@
+# Review is required from the owner for anything that controls how agents behave or
+# how code reaches main. Everything else is deliberately not listed — the point of this
+# file is to protect the control plane, not to gate every change.
+#
+# PLACEHOLDER: replace @your-github-username with your actual GitHub username in all
+# three rules below. CODEOWNERS silently does nothing if the username does not exist or does
+# not have write access, so this file has no effect until you do. See SETUP.md.
+#
+# CODEOWNERS is only enforced when branch protection has "Require review from Code
+# Owners" enabled.
+
+/.github/** @your-github-username
+/CLAUDE.md @your-github-username
+/.claude/** @your-github-username

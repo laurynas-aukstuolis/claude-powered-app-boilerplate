@@ -1,0 +1,61 @@
+name: Agent task
+description: A task for the Claude implementer agent to pick up and turn into a PR.
+title: '<short imperative summary>'
+# NOT auto-applying the `agent` label on purpose. The workflow triggers on the label,
+# so adding it here would launch an agent the instant the issue is created — before
+# you have had a chance to re-read what you typed on a phone. Add the label yourself
+# when the issue is ready. To opt into auto-start instead, uncomment the next line.
+# labels: ["agent"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fill in **Goal** and **Acceptance criteria**. The rest is optional.
+        Add the `agent` label when you want the agent to start.
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should be true when this is done? One or two sentences.
+      placeholder: Users can dismiss the cookie banner and it stays dismissed on reload.
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: |
+        One checkbox per criterion, each independently verifiable. The agent writes a
+        test per criterion and the reviewer checks the PR against this list, so a
+        vague criterion here produces a vague PR.
+      # `placeholder`, not `value`. A pre-filled textarea counts as non-empty, which
+      # would make `required: true` below do nothing — you could submit the bare
+      # checkboxes. This way GitHub actually blocks an empty acceptance criteria list.
+      placeholder: |
+        - [ ] Banner has a "Dismiss" button
+        - [ ] Dismissing it hides the banner immediately
+        - [ ] It stays hidden after a reload
+    validations:
+      required: true
+
+  - type: textarea
+    id: areas
+    attributes:
+      label: Likely files or areas
+      description: Rough pointers save the agent a lot of searching. A guess is fine.
+      placeholder: src/components/CookieBanner.tsx, probably a new hook in src/hooks/
+    validations:
+      required: false
+
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: |
+        Anything the agent should explicitly NOT do. This is the main defence against
+        scope creep, so it is worth a line even when it feels obvious.
+      placeholder: Don't restyle the banner. Don't add an analytics or consent SDK.
+    validations:
+      required: false
