@@ -23,6 +23,10 @@ permissions:
   contents: read # read-only: the reviewer must never push commits
   pull-requests: write # required to post the review comment
   issues: read # read the linked issue's acceptance criteria
+  # Same reasoning as claude-implement.yml. The reviewer doesn't push commits, so
+  # the anti-loop rule doesn't bite here — this is mainly so the review comment is
+  # attributed to claude[bot] rather than github-actions[bot].
+  id-token: write
 
 concurrency:
   group: claude-review-${{ github.event.pull_request.number || inputs.pr_number }}
