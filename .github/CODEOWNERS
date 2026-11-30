@@ -1,0 +1,23 @@
+# Review is required from the owner for anything that controls how agents behave or
+# how code reaches main. Everything else is deliberately not listed — the point of this
+# file is to protect the control plane, not to gate every change.
+#
+# ---------------------------------------------------------------------------------
+# ACTIVATION (one step, do this per project — see SETUP.md)
+#
+#   1. Replace @your-github-username below with your actual GitHub username.
+#   2. Uncomment the three rules.
+#
+# The rules ship commented out on purpose. GitHub validates CODEOWNERS and shows a
+# persistent "Unknown owner ... make sure @name exists and has write access" banner on
+# every pull request for each rule naming a user it cannot resolve — and the template's
+# placeholder can never resolve. Commented-out rules keep the intent visible without
+# that banner. An uncommented rule with a bad username is NOT silently ignored.
+#
+# CODEOWNERS only has an effect once branch protection has "Require review from Code
+# Owners" enabled (SETUP.md step 4).
+# ---------------------------------------------------------------------------------
+
+# /.github/** @your-github-username
+# /CLAUDE.md @your-github-username
+# /.claude/** @your-github-username

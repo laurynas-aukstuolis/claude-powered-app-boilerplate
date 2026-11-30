@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Read-only by default. Nothing in CI writes to the repo, and this stops a
+# compromised dependency in `npm ci` from being able to push or comment.
+permissions:
+  contents: read
+
+concurrency:
+  # One group per branch (or per PR). A new push cancels the run still in flight
+  # for the same branch instead of queueing behind it.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # Never cancel a run on main — those results are the record of what shipped.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  # Job names appear verbatim in branch protection's required-checks list, so they
+  # are written to be readable there: "Checks (lint, typecheck, test, build)".
+  checks:
+    name: Checks (lint, typecheck, test, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          # Single source of truth for the Node version: .nvmrc, which `nvm use`
+          # also reads locally. Never hard-code a version here.
+          node-version-file: .nvmrc
+          # Caches ~/.npm keyed on package-lock.json. Needs the lockfile to exist.
+          cache: npm
+
+      - name: Install dependencies
+        # `npm ci` (not `npm install`) so the lockfile is respected exactly and the
+        # job fails if package.json and package-lock.json have drifted apart.
+        run: npm ci
+
+      # The four steps below are the script contract. CI never calls eslint, tsc,
+      # vite or vitest directly, so migrating Vite -> Next.js changes package.json
+      # only and leaves this workflow untouched.
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  # Separate job so e2e failures are distinguishable from unit/lint failures at a
+  # glance, and so the two run in parallel rather than one after the other.
+  e2e:
+    name: E2E (Playwright, Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        # --with-deps installs the OS libraries the browser needs on a bare runner.
+        # Only chromium is installed; playwright.config.ts defines only that project,
+        # so downloading Firefox and WebKit would be wasted minutes.
+        run: npx playwright install --with-deps chromium
+
+      - name: Run end-to-end tests
+        # playwright.config.ts starts the app itself via its `webServer` block, so
+        # there is no separate "start the server" step to keep in sync here.
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        # Only on failure: the report is only interesting when something broke, and
+        # uploading it on every green run wastes storage.
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

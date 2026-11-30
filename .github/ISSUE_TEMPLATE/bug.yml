@@ -1,0 +1,44 @@
+name: Bug report
+description: Something behaves differently from how it should.
+title: '<what is broken, in a few words>'
+labels: ['bug']
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps, starting from a fresh page load.
+      # `placeholder`, not `value`: a pre-filled field would satisfy `required: true`
+      # while still containing nothing useful.
+      placeholder: |
+        1. Open the cart with two items in it
+        2. Change the quantity of the first item to 3
+        3. Look at the order total
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      placeholder: The total updates to £24.00.
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: Include the exact error text or console output if there is any.
+      placeholder: The total stays at £0.00 and the console shows "Cannot read properties of undefined".
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Where did you see it?
+      description: Browser, device, and whether it was local, a preview, or production.
+      placeholder: iOS Safari 18, production
+    validations:
+      required: false

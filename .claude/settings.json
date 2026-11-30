@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "$comment": [
+    "Shared Claude Code permissions, committed so every agent and every machine",
+    "gets the same defaults. Claude Code loads this automatically from the repo root.",
+    "Personal overrides belong in .claude/settings.local.json, which is gitignored.",
+    "",
+    "Purpose: let agents run the script contract and read-only git without stopping",
+    "to ask, while keeping anything that mutates history or reads secrets gated.",
+    "Note that `git add`, `git commit` and `git push` are deliberately NOT allowed",
+    "here — an interactive run should confirm those, and the CI implementer gets them",
+    "from .github/claude/implementer-settings.json instead.",
+    "",
+    "Deny always beats allow, so the .env rules below cannot be overridden by a",
+    "broader allow entry."
+  ],
+  "permissions": {
+    "allow": [
+      "Bash(npm ci)",
+      "Bash(npm install)",
+      "Bash(npm run dev)",
+      "Bash(npm run lint)",
+      "Bash(npm run format)",
+      "Bash(npm run typecheck)",
+      "Bash(npm test)",
+      "Bash(npm run build)",
+      "Bash(npm run test:e2e)",
+      "Bash(npx playwright install:*)",
+
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git branch:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(git remote -v)",
+
+      "Bash(ls:*)",
+      "Bash(rg:*)"
+    ],
+    "deny": ["Read(./.env)", "Read(./.env.*)", "Read(**/.env)", "Read(**/.env.*)"]
+  }
+}

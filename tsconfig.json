@@ -1,0 +1,8 @@
+{
+  // Solution-style root config: it compiles nothing itself, it just points at the
+  // real projects. `npm run typecheck` runs `tsc -b`, which builds both references.
+  // Splitting app code from Node-side tooling lets each half have correct `lib`
+  // and `types` (DOM for the app, Node for config files).
+  "files": [],
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }]
+}

@@ -1,0 +1,126 @@
+name: Claude Review
+
+# The reviewer agent. Checks a PR against its linked issue's acceptance criteria and
+# posts one review comment. Prompt lives in .github/prompts/reviewer.md.
+
+on:
+  pull_request:
+    # Deliberately NOT 'synchronize'. Reviewing every push would burn usage limits
+    # and bury the useful review under a pile of near-identical comments.
+    # 'ready_for_review' covers the draft -> ready transition, which is when the
+    # implementer agent's PRs become worth reviewing.
+    types: [opened, ready_for_review]
+
+  # Manual re-trigger, e.g. after pushing fixes in response to the first review.
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'Pull request number to review'
+        required: true
+        type: string
+
+permissions:
+  contents: read # read-only: the reviewer must never push commits
+  pull-requests: write # required to post the review comment
+  issues: read # read the linked issue's acceptance criteria
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number || inputs.pr_number }}
+  cancel-in-progress: true
+
+jobs:
+  preflight:
+    name: Preflight (secret)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    # Skip drafts opened by hand; they get reviewed on 'ready_for_review' instead.
+    # workflow_dispatch has no pull_request payload, hence the event_name guard.
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || github.event.pull_request.draft == false
+
+    outputs:
+      has_token: ${{ steps.token.outputs.has_token }}
+
+    steps:
+      # See the matching step in claude-implement.yml: `secrets` is unavailable in
+      # any `if:`, so the only way to skip cleanly on an unconfigured repo is to
+      # test the value in a shell step and gate the next job on its output.
+      - name: Check CLAUDE_CODE_OAUTH_TOKEN is configured
+        id: token
+        env:
+          CLAUDE_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -z "$CLAUDE_TOKEN" ]; then
+            echo "has_token=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Claude reviewer skipped::CLAUDE_CODE_OAUTH_TOKEN is not set for this repository, so the agent did not run. See SETUP.md to finish setup. This is expected on a repo created from the template."
+          else
+            echo "has_token=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  review:
+    name: Review pull request
+    needs: preflight
+    if: needs.preflight.outputs.has_token == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out pull request head
+        uses: actions/checkout@v7
+        with:
+          # On pull_request the head SHA is in the payload. On workflow_dispatch
+          # there is no payload, so resolve the PR's head through the refs/pull ref.
+          ref: >-
+            ${{ github.event.pull_request.head.sha
+            || format('refs/pull/{0}/head', inputs.pr_number) }}
+          # Full history so the agent can diff the PR against the base branch.
+          fetch-depth: 0
+
+      - name: Render reviewer prompt
+        id: render
+        env:
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+        run: |
+          # Same mechanism as claude-implement.yml: substitute the Actions
+          # expressions that the prompt file references, since Actions does not
+          # expand expressions inside files read from disk.
+          python3 - > "$RUNNER_TEMP/reviewer-prompt.md" <<'PY'
+          import os
+          import re
+
+          text = open(".github/prompts/reviewer.md", encoding="utf-8").read()
+
+          substitutions = {
+              r"github\.repository": os.environ["REPOSITORY"],
+              r"github\.event\.pull_request\.number": os.environ["PR_NUMBER"],
+          }
+          for expression, value in substitutions.items():
+              text = re.sub(r"\$\{\{\s*" + expression + r"\s*\}\}", value, text)
+
+          print(text, end="")
+          PY
+
+          delimiter="PROMPT_EOF_$(openssl rand -hex 16)"
+          {
+            echo "text<<$delimiter"
+            cat "$RUNNER_TEMP/reviewer-prompt.md"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Run Claude reviewer agent
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: ${{ steps.render.outputs.text }}
+
+          # Read-only tool set; Write/Edit and every mutating git command denied.
+          settings: .github/claude/reviewer-settings.json
+
+          # One comment per PR, updated in place, instead of a new comment each run.
+          use_sticky_comment: 'true'
+
+          allow_fork_prs: 'false'
+          restrict_untrusted_prs: 'true'
